@@ -1,0 +1,17 @@
+{
+  "name": "WING Trainer",
+  "short_name": "WING",
+  "description": "Навчальний симулятор цифрового міксера у стилі Behringer WING",
+  "lang": "uk",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2b2d33",
+  "theme_color": "#2b2d33",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
