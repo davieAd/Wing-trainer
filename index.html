@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="uk"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#2b2d33">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="WING Trainer"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11,14 +11,16 @@
 </head><body>
 <header>
  <button id="pl">▶</button><button id="pa">❚❚</button><button id="sp">■</button><span id="tm">0:00 / 0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Позиція">
- <button id="lp">Повтор</button><button id="lm">Файл у Music</button><button id="li">Мікрофон / лінійний вхід</button><button id="lt">YouTube Music / Spotify (звук вкладки)</button><span id="stt"></span>
+ <button id="lp">Повтор</button><span id="stt"></span>
  <span class="vw"><button id="v1">Екран</button><button id="v2" class="on">Обидва</button><button id="v3">Фейдери</button></span>
- <label>Масштаб <input id="zm" type="range" min="0.6" max="1.6" step="0.05" value="1"></label><button id="fs">Повний екран</button><input id="fi" type="file" accept="audio/*" hidden>
+ <label>Масштаб <input id="zm" type="range" min="0.6" max="1.6" step="0.05" value="1"></label><button id="fs">Повний екран</button>
+ <input id="fsong" type="file" accept="audio/*" hidden><input id="fstems" type="file" accept="audio/*" multiple hidden>
 </header>
 <div id="app" class="v-both"><div class="work">
  <div class="top"><div class="sb" id="sb"></div><div class="scr" id="scr"><div class="sh" id="sh"></div><div id="pg"></div></div></div>
  <div class="fad"><div class="tabs" id="tabs"></div><div class="lane"><div id="scrl"></div><div class="rt" id="rt"></div></div></div>
 </div></div>
+<div id="ov"><div class="ovc"><div id="ovt"></div><div class="pbar"><i id="ovb"></i></div></div></div>
 <script src="app.js"></script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body></html>

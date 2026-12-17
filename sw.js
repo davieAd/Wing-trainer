@@ -1,7 +1,7 @@
 /* Service worker: повна робота без інтернету.
    Змінюйте версію CACHE після кожного оновлення файлів, щоб телефон підтягнув нову версію. */
-const CACHE = "wing-trainer-v1";
-const FILES = ["./", "index.html", "app.css", "app.js", "manifest.webmanifest",
+const CACHE = "wing-trainer-v2";
+const FILES = ["./", "index.html", "app.css", "app.js", "separator.js", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

@@ -1,12 +1,12 @@
 const $=s=>document.querySelector(s),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),d2g=d=>Math.pow(10,d/20);
 const f2db=f=>f<=.01?-Infinity:f>=.75?(f-.75)/.25*10:-60*Math.pow((.75-f)/.75,.55);
 const fdb=d=>d===-Infinity?"-∞":(d>0?"+":"")+d.toFixed(1)+" dB",hz=x=>x>=1000?(x/1000).toFixed(x<10000?2:1)+" kHz":Math.round(x)+" Hz",dB=x=>(x>0?"+":"")+x.toFixed(1)+" dB",pct=v=>Math.round(v*100)+"%";
-const SEC=[["Барабани","#ff6b6b",[["Kick In",40],["Kick Out",40],["Snare Top",90],["Snare Btm",90],["Hi-Hat",250],["Hi-Tom",80],["Floor Tom",60],["OH L",150],["OH R",150]]],
+const SEC=[["Розбір","#4cd0a0",[["Voc ♪",100,"voc"],["Bass ♪",40,"bas"],["Kick ♪",30,"kick"],["Snr/Tom ♪",90,"snr"],["Hats ♪",300,"hat"],["Gtr/Keys ♪",80,"oth"]]],["Барабани","#ff6b6b",[["Kick In",40],["Kick Out",40],["Snare Top",90],["Snare Btm",90],["Hi-Hat",250],["Hi-Tom",80],["Floor Tom",60],["OH L",150],["OH R",150]]],
 ["Бас","#7be35a",[["Bass",40]]],["Гітари","#4cd0a0",[["A-Git",90],["E-Git",90]]],["Клавіші","#ffb347",[["Piano",60],["Pads",60]]],["Вокал","#c084fc",[["Lead",100],["Voc 2",100]]],["Музика","#6aa8ff",[["Music",20],["Backtrack",20]]]];
 const mkeq=()=>[["lowshelf",80],["peaking",200],["peaking",600],["peaking",2000],["peaking",6000],["highshelf",10000]].map(([t,f])=>({t,f,g:0,q:t=="peaking"?1:.7}));
-const CH=[];SEC.forEach(([s,col,l])=>l.forEach(([n,lc])=>CH.push({kind:"ch",n,sec:s,col,f:.75,mute:0,solo:0,pan:0,trim:0,lc,lcOn:1,hc:20000,hcOn:0,eqOn:1,eq:mkeq(),cOn:0,th:-18,r:3,at:10,rl:150,mk:0,kn:6,
+const CH=[];SEC.forEach(([s,col,l])=>l.forEach(([n,lc,stem])=>CH.push({kind:"ch",n,stem,sec:s,col,f:.75,mute:0,solo:0,pan:0,trim:0,lc,lcOn:1,hc:20000,hcOn:0,eqOn:1,eq:mkeq(),cOn:0,th:-18,r:3,at:10,rl:150,mk:0,kn:6,
  sn:[0,1,2,3].map(()=>({f:0,pre:1})),fx:[0,1,2,3].map(()=>({f:0})),l:-60})));
-const DCA=[["Drums",["Барабани"],"#ff6b6b"],["Vocals",["Вокал"],"#c084fc"],["Instr",["Бас","Гітари","Клавіші"],"#7be35a"],["Tracks",["Музика"],"#6aa8ff"]].map(([n,secs,col])=>({kind:"dca",n,secs,col,f:.75,mute:0}));
+const DCA=[["Drums",["Барабани"],"#ff6b6b"],["Vocals",["Вокал"],"#c084fc"],["Instr",["Бас","Гітари","Клавіші"],"#7be35a"],["Tracks",["Музика"],"#6aa8ff"],["Song",["Розбір"],"#4cd0a0"]].map(([n,secs,col])=>({kind:"dca",n,secs,col,f:.75,mute:0}));
 const FT={"Reverb":{h:"Простір. Забагато — вокал «тоне». Predelay відділяє слово від хвоста.",k:[["Decay",.3,6,.1,v=>v.toFixed(1)+" s",0,2],["Predelay",0,120,1,v=>v+" ms",0,20],["Tone",1000,12000,50,hz,1,6000]]},
 "Delay":{h:"Повторення звуку. Чверть ноти в мс = 60000 / BPM. Feedback = кількість повторів.",k:[["Time",60,1200,1,v=>v+" ms",0,375],["Feedback",0,.9,.01,pct,0,.35],["Tone",1000,12000,50,hz,1,5000]]},
 "Chorus":{h:"Розширює й «потовщує» звук. Добре для гітар і клавіш.",k:[["Rate",.1,5,.1,v=>v.toFixed(1)+" Hz",0,.8],["Depth",1,15,.5,v=>v+" ms",0,6],["Mix",0,1,.01,pct,0,.5]]},
@@ -15,7 +15,7 @@ const FXS=["Reverb","Delay","Chorus","Drive"].map((t,i)=>({kind:"fx",n:"FX"+(i+1
 const BUS=[1,2,3,4].map(i=>({kind:"bus",n:"MON "+i,col:"#ffb347",f:.75,mute:0,listen:0,l:-60}));
 const MAIN={kind:"main",n:"MAIN",col:"#fff",f:.75,mute:0,l:[-60,-60]},SUB={kind:"sub",n:"SUB",col:"#ccc",f:.5,mute:0,l:-60};
 const ALL=[...CH,...DCA,...FXS,...BUS,MAIN,SUB];
-let X,M,S,SG,sel=CH.find(c=>c.n=="Bass"),filt="Усі",page="home",tile="input",bnd=3,fxi=0,kb=[],src=[],t0=0,off=0,playing=false,loop=false,live=null,taps=[],tr={f:0,sc:0,n:0,bk:null};
+let X,M,S,SG,sel=CH[0],filt="Усі",page="song",ctab="eq",eqm="easy",bnd=3,fxi=0,kb=[],src=[],t0=0,off=0,playing=false,loop=false,live=null,taps=[],tr={f:0,sc:0,n:0,bk:null};
 const PB=new Float32Array(1024);
 function mkIR(sec){const n=Math.max(2000,X.sampleRate*sec|0),b=X.createBuffer(2,n,X.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}return b}
 function rb(s){clearTimeout(s.tm);s.tm=setTimeout(()=>bf(s),70)}
@@ -64,8 +64,6 @@ async function goLive(kind){init();X.resume();const c=sel;try{stopLive();let st;
 $("#pl").onclick=play;$("#pa").onclick=pause;$("#sp").onclick=stop;
 $("#lp").onclick=e=>{loop=!loop;e.target.className=loop?"on":"";src.forEach(s=>s.loop=loop)};
 $("#seek").oninput=e=>{const p=e.target.value/1000*dur(),w=playing;kill();off=p;if(w)play()};
-$("#lm").onclick=()=>{select(mus());$("#fi").click()};$("#fi").onchange=e=>{load(mus(),e.target.files[0]);e.target.value=""};
-$("#li").onclick=()=>goLive("mic");$("#lt").onclick=()=>goLive("tab");
 $("#zm").oninput=e=>document.documentElement.style.setProperty("--z",e.target.value);
 [["v1","v-scr"],["v2","v-both"],["v3","v-fad"]].forEach(([b,c])=>$("#"+b).onclick=()=>{$("#app").className=c;["v1","v2","v3"].forEach(x=>$("#"+x).className=x==b?"on":"");setTimeout(render,50)});
 $("#fs").onclick=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else if(e.requestFullscreen)e.requestFullscreen();else if(e.webkitRequestFullscreen)e.webkitRequestFullscreen();else alert("На iPhone: Поділитись → «На початковий екран» — і додаток відкриється на весь екран.")};
@@ -104,27 +102,45 @@ function preset(n){const p=PR[n],c=sel;c.lc=p.lc;c.lcOn=n!="Скинути"?1:0;
 const CM={"Стандарт":[-18,3,10,150,0,6],"Вокал":[-20,3,5,120,3,6],"Кік-удар":[-15,4,30,80,2,6],"Снейр":[-16,4,12,100,2,6],"Бас":[-20,4,15,200,3,12],"Лімітер":[-6,20,1,60,0,0],"М'який":[-24,2,25,250,2,20],"Паралельний":[-30,8,3,80,6,6]};
 function cmodel(n){const c=sel;[c.th,c.r,c.at,c.rl,c.mk,c.kn]=CM[n];c.cOn=1;apply(c);render()}
 /* ---------- pages ---------- */
-const PGS=[["home","HOME"],["fx","EFFECTS"],["meters","METERS"],["routing","ROUTING"],["lib","LIBRARY"],["setup","SETUP"],["learn","НАВЧАННЯ"]];
+const PGS=[["song","ПІСНЯ"],["ch","КАНАЛ"],["fx","ЕФЕКТИ"],["meters","РІВНІ"],["src","ДЖЕРЕЛА"],["lib","СЦЕНИ"],["setup","НАЛАШТ."],["learn","НАВЧАННЯ"]];
+const NMS=["Низ","Тепло","Тіло","Чіткість","Яскравість","Повітря"];
 function render(){const c=sel;$("#sh").style.background=c.col;$("#sh").innerHTML=`<b>${CH.indexOf(c)+1}</b>${c.n}<small>${c.fn||"без джерела"}</small>`;
+ $("#sh").append(mkb("⤢",()=>$("#"+($("#app").className=="v-scr"?"v2":"v1")).click()));
  [...$("#sb").children].forEach(b=>b.className=b.dataset.p==page?"on":"");const P=$("#pg");P.innerHTML="";kb=[];init();
- ({home:pHome,fx:pFx,meters:pMet,routing:pRoute,lib:pLib,setup:pSet,learn:pLearn})[page](P,c)}
-function pHome(P,c){const w=document.createElement("div");w.className="hm";const tl=document.createElement("div");tl.className="tl";
- [["input","INPUT"],["eq","EQ"],["comp","COMP"],["sends","SENDS"]].forEach(([k,n])=>tl.append(mkb(n,()=>{tile=k;render()},tile==k)));
- const ct=document.createElement("div");ct.className="ct";w.append(tl,ct);P.append(w);({input:pIn,eq:pEq,comp:pDyn,sends:pSnd})[tile](ct,c)}
+ ({song:pSong,ch:pCh,fx:pFx,meters:pMet,src:pRoute,lib:pLib,setup:pSet,learn:pLearn})[page](P,c)}
+const bigb=(t,f)=>{const b=mkb(t,f);b.className="big";return b};
+function pSong(P){
+ const a=blk("1. Розібрати пісню на інструменти","Оберіть будь-яку пісню. Програма сама розкладе її на вокал, бас, кік, снейр/том, хети/тарілки та гітари/клавіші й розкине по фейдерах. Працює без інтернету.",bigb("Вибрати пісню",()=>$("#fsong").click()));
+ a.insertAdjacentHTML("beforeend","<p>Це наближений розбір, а не нейромережа: у доріжках буде трохи «чужого» звуку. Для навчання цього достатньо. Для чистішого результату розбийте пісню зовнішнім сервісом і завантажте готові доріжки (пункт 2).</p>");
+ const b=blk("2. Готові доріжки (stems)","Оберіть одразу кілька файлів. Вони розкладуться по каналах за назвою: vocals, bass, drums, kick, snare, hats, guitar, keys, other.",bigb("Вибрати кілька доріжок",()=>$("#fstems").click()));
+ const c2=blk("3. YouTube Music, Spotify, мікрофон","Звук іде в канал Music. «Звук вкладки» працює лише в Chrome або Edge на комп'ютері.",bigb("Звук вкладки (YouTube Music, Spotify)",()=>{sel=mus();goLive("tab")}),bigb("Мікрофон або лінійний вхід",()=>{sel=mus();goLive("mic")}));
+ const d=blk("Як користуватись","");d.insertAdjacentHTML("beforeend","<p>• Внизу фейдери. Торкніться назви каналу, щоб вибрати його.<br>• Вкладка КАНАЛ: EQ, компресор і сенди вибраного каналу.<br>• Кнопка ⤢ у шапці екрана розгортає екран на весь простір.<br>• Телефон горизонтально: більше місця.</p>");
+ P.append(rowEl(a,b,c2,d))}
+function pCh(P,c){const t=document.createElement("div");t.className="tabs2";[["input","Вхід"],["eq","EQ"],["comp","Компресор"],["sends","Сенди"]].forEach(([k,n])=>t.append(mkb(n,()=>{ctab=k;render()},ctab==k)));
+ const w=document.createElement("div");P.append(t,w);({input:pIn,eq:pEq,comp:pDyn,sends:pSnd})[ctab](w,c)}
 function pIn(P,c){const pr=blk("Пресети","Стартові налаштування EQ і компресора. Далі підлаштуйте на слух.");Object.keys(PR).forEach(n=>pr.append(mkb(n,()=>preset(n))));
  const inp=blk("Вхід і фільтри","Low Cut прибирає гул нижче частоти. High Cut прибирає шум вище.",K("Trim",c,"trim",-18,18,.5,dB),B("Low Cut",c,"lcOn"),K("LC",c,"lc",20,400,1,hz,1),B("High Cut",c,"hcOn"),K("HC",c,"hc",2000,20000,10,hz,1));
  const mx=blk("Панорама","Pan ставить звук ліворуч чи праворуч.",K("Pan",c,"pan",-1,1,.02,x=>x==0?"C":(x<0?"L":"R")+Math.round(Math.abs(x)*100)));
  const t=blk("Порядок налаштування","");t.insertAdjacentHTML("beforeend","<p>1. Trim: щоб піки не червоніли.<br>2. Low Cut: приберіть зайвий низ.<br>3. EQ: спершу приберіть погане, потім підкресліть хороше.<br>4. Компресор: вирівняйте гучність.<br>5. Фейдер: баланс з іншими.</p>");P.append(rowEl(pr,inp,mx,t))}
-function pEq(P,c){const w=document.createElement("div");w.className="eqw";const cv=document.createElement("canvas");cv.id="eqc";cv.tabIndex=0;const bd=document.createElement("div");bd.className="bds";
- BN.forEach((n,i)=>bd.append(mkb(i==0?"L ⌐":i==5?"H ¬":i+" PEQ",()=>{bnd=i;render()},i==bnd)));w.append(cv,bd);
- const b=c.eq[bnd],g=K("Gain",b,"g",-15,15,.1,dB,0,hintEq),f=K("Freq",b,"f",20,20000,1,hz,1,hintEq),q=K("Q",b,"q",.3,8,.05,x=>x.toFixed(2),0,hintEq);kb=[g,f,q];
- const h=document.createElement("div");h.className="hint";h.id="eh";const kk=document.createElement("div");kk.style.cssText="flex:1;min-width:230px";kk.append(g,f,q);
- P.append(w,rowEl(kk,rowEl(B("EQ увімк. (A/B)",c,"eqOn"),B("Low Cut",c,"lcOn"),B("High Cut",c,"hcOn"))),h);hintEq();
+function VS(o,k,mn,mx,cb){const w=document.createElement("div");w.className="vs";const tr=document.createElement("div");tr.className="vt";const cap=document.createElement("div");cap.className="vc";tr.append(cap);w.append(tr);
+ const up=()=>cap.style.top=(1-(o[k]-mn)/(mx-mn))*100+"%";up();
+ const mv=e=>{const r=tr.getBoundingClientRect();o[k]=Math.round(cl(mx-(e.clientY-r.top)/r.height*(mx-mn),mn,mx)*2)/2;up();cb()};
+ tr.onpointerdown=e=>{tr.setPointerCapture(e.pointerId);mv(e)};tr.onpointermove=e=>{if(tr.hasPointerCapture(e.pointerId))mv(e)};tr.ondblclick=()=>{o[k]=0;up();cb()};return w}
+function pEq(P,c){const cv=document.createElement("canvas");cv.id="eqc";cv.tabIndex=0;const stk=document.createElement("div");stk.className="stk";stk.append(cv);
+ stk.append(rowEl(mkb("Просто",()=>{eqm="easy";render()},eqm=="easy"),mkb("Детально",()=>{eqm="pro";render()},eqm=="pro"),B("EQ увімк. (A/B)",c,"eqOn"),B("Low Cut",c,"lcOn"),B("High Cut",c,"hcOn"),mkb("Скинути",()=>{c.eq.forEach(b=>b.g=0);apply(c);render()})));
+ const h=document.createElement("div");h.className="hint";h.id="eh";P.append(stk);
+ if(eqm=="easy"){const cols=document.createElement("div");cols.className="eqs";
+  c.eq.forEach((b,i)=>{const d=document.createElement("div");d.className="ec";const g=document.createElement("b"),sh=()=>g.textContent=(b.g>0?"+":"")+b.g.toFixed(1);sh();
+   const v=VS(b,"g",-12,12,()=>{apply(c);sh();bnd=i;hintEq()});v.querySelector(".vt").addEventListener("pointerdown",()=>{bnd=i;hintEq()});
+   const n=document.createElement("span");n.innerHTML=NMS[i]+"<small>"+hz(b.f)+"</small>";d.append(g,v,n);cols.append(d)});P.append(cols,h);hintEq();
+  const t=document.createElement("div");t.className="hint";t.textContent="Тягніть повзунок вгору, щоб підсилити ці частоти, вниз, щоб послабити. Подвійний дотик повертає в 0.";P.append(t);return}
+ const bh=document.createElement("div");bh.className="tabs2";c.eq.forEach((b,i)=>bh.append(mkb(i==0?"Низ ⌐":i==5?"Верх ¬":"Смуга "+i,()=>{bnd=i;render()},i==bnd)));
+ const b=c.eq[bnd],g=K("Gain",b,"g",-15,15,.1,dB,0,hintEq),f=K("Freq",b,"f",20,20000,1,hz,1,hintEq),q=K("Q",b,"q",.3,8,.05,x=>x.toFixed(2),0,hintEq);kb=[g,f,q];P.append(bh,g,f,q,h);hintEq();
  let drag=-1;const xy=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,r.width,r.height]};
- cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const[x,y,W,H]=xy(e);let best=1e9;c.eq.forEach((q,i)=>{const d=Math.hypot(Math.log(q.f/20)/Math.log(1e3)*W-x,H/2-q.g/18*H/2-y);if(d<best){best=d;drag=i}});if(best>40)drag=bnd;bnd=drag;[...bd.children].forEach((x,i)=>x.className=i==bnd?"on":"");kb.forEach(k=>k.upd());mv(e)};
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const[x,y,W,H]=xy(e);let best=1e9;c.eq.forEach((q,i)=>{const d=Math.hypot(Math.log(q.f/20)/Math.log(1e3)*W-x,H/2-q.g/18*H/2-y);if(d<best){best=d;drag=i}});if(best>40)drag=bnd;bnd=drag;kb.forEach(k=>k.upd());mv(e)};
  const mv=e=>{if(drag<0)return;const[x,y,W,H]=xy(e),q=c.eq[drag];q.f=cl(20*Math.pow(1e3,x/W),20,20000);q.g=cl((H/2-y)/(H/2)*18,-15,15);apply(c);if(drag==bnd)kb.forEach(k=>k.upd());hintEq()};
  cv.onpointermove=e=>{if(cv.hasPointerCapture(e.pointerId))mv(e)};cv.onpointerup=()=>{drag=-1;render()}}
-function hintEq(){const e=$("#eh");if(e){const b=sel.eq[bnd];e.textContent=`Смуга ${BN[bnd]}: ${hz(b.f)}. ${zone(b.f)}`}}
+function hintEq(){const e=$("#eh");if(e){const b=sel.eq[bnd];e.textContent=`${NMS[bnd]} (${hz(b.f)}): ${zone(b.f)}`}}
 function drawEQ(){const cv=$("#eqc");if(!cv||!X)return;const c=sel,dp=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;if(cv.width!=Math.round(w*dp)){cv.width=Math.round(w*dp);cv.height=Math.round(h*dp)}
  const g=cv.getContext("2d");g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,w,h);const X0=f=>Math.log(f/20)/Math.log(1e3)*w,Y0=d=>h/2-d/18*h/2;
  g.strokeStyle="#262b36";g.fillStyle="#6b7385";g.font="10px sans-serif";[20,50,100,200,500,1e3,2e3,5e3,1e4,2e4].forEach(f=>{g.beginPath();g.moveTo(X0(f),0);g.lineTo(X0(f),h);g.stroke();g.fillText(f>=1e3?f/1e3+"k":f,X0(f)+2,h-3)});
@@ -137,11 +153,12 @@ function drawEQ(){const cv=$("#eqc");if(!cv||!X)return;const c=sel,dp=devicePixe
  g.beginPath();for(let i=0;i<N;i++){const y=cl(Y0(t[i]),1,h-1);i?g.lineTo(i/(N-1)*w,y):g.moveTo(0,y)}g.strokeStyle="#ffe066";g.lineWidth=2.5;g.stroke();
  c.eq.forEach((b,i)=>{const x=X0(b.f),y=Y0(b.g);g.strokeStyle="rgba(255,255,255,.35)";g.lineWidth=1;g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();
   g.beginPath();g.arc(x,y,9,0,7);g.fillStyle=i==bnd?"#fff":"rgba(0,0,0,.5)";g.fill();g.strokeStyle="#fff";g.lineWidth=2;g.stroke();g.fillStyle=i==bnd?"#000":"#fff";g.font="bold 10px sans-serif";g.textAlign="center";g.fillText(BN[i],x,y+3.5);g.textAlign="left"})}
-function pDyn(P,c){const md=blk("Моделі компресора","Налаштування для різних завдань. Звук іде через стандартний компресор браузера, тож «моделі» міняють параметри, а не характер аналогової схеми.");
- Object.keys(CM).forEach(n=>md.append(mkb(n,()=>cmodel(n))));const cv=document.createElement("canvas");cv.id="tc";cv.style.height="110px";const gr=document.createElement("div");gr.className="gr";gr.innerHTML="<i id='grb'></i>";
+function pDyn(P,c){const md=blk("Моделі компресора","Готові налаштування. Звук іде через стандартний компресор браузера, тож моделі міняють параметри, а не характер аналогової схеми.");
+ Object.keys(CM).forEach(n=>md.append(mkb(n,()=>cmodel(n))));const cv=document.createElement("canvas");cv.id="tc";cv.style.height="90px";const gr=document.createElement("div");gr.className="gr";gr.innerHTML="<i id='grb'></i>";
+ const stk=document.createElement("div");stk.className="stk";stk.append(cv,gr);
  const kn=blk("Параметри","Threshold: з якого рівня стискає. Ratio: наскільки сильно. Attack: як швидко вмикається. Release: як швидко відпускає. Makeup: повертає гучність.",B("Компресор увімк.",c,"cOn",drawTC),
   K("Thresh",c,"th",-50,0,.5,dB,0,drawTC),K("Ratio",c,"r",1,20,.1,x=>x.toFixed(1)+":1",0,drawTC),K("Attack",c,"at",1,100,1,x=>x+" ms"),K("Release",c,"rl",20,600,5,x=>x+" ms"),K("Knee",c,"kn",0,30,1,x=>x+" dB",0,drawTC),K("Makeup",c,"mk",0,12,.5,dB,0,drawTC));
- P.append(rowEl(md,kn,blk("Крива і стиснення","Лінія: вхід → вихід. Помаранчева смуга: наскільки компресор притискає звук.",cv,gr)));drawTC()}
+ P.append(stk,rowEl(kn,md));drawTC()}
 function drawTC(){const cv=$("#tc");if(!cv)return;const c=sel,dp=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dp;cv.height=h*dp;const g=cv.getContext("2d");g.setTransform(dp,0,0,dp,0,0);
  const X0=d=>(d+60)/60*w,Y0=d=>h-(cl(d,-60,6)+60)/66*h;g.strokeStyle="#2a2f3b";g.beginPath();g.moveTo(X0(-60),Y0(-60));g.lineTo(X0(0),Y0(0));g.stroke();
  g.strokeStyle="#ffb347";g.lineWidth=2.5;g.beginPath();for(let d=-60;d<=0;d++){let o=d;if(c.cOn){const t=c.th,k=c.kn;if(2*(d-t)>k)o=t+(d-t)/c.r;else if(2*Math.abs(d-t)<=k)o=d+(1/c.r-1)*Math.pow(d-t+k/2,2)/(2*k);o+=c.mk}d==-60?g.moveTo(X0(d),Y0(o)):g.lineTo(X0(d),Y0(o))}g.stroke()}
@@ -149,7 +166,7 @@ function pSnd(P,c){const sn=blk("Монітори (MON 1–4)","Кожен ви�
  c.sn.forEach((s,i)=>{const b=mkb("",()=>{s.pre=s.pre?0:1;u();if(X)wire(c)}),u=()=>{b.textContent=s.pre?"PRE":"POST";b.className=s.pre?"on":""};u();const d=document.createElement("div");d.className="sn";d.append(K("MON "+(i+1),s,"f",0,1,.01,x=>fdb(f2db(x))),b);d.firstChild.style.flex="1";sn.append(d)});
  c.fx.forEach((s,i)=>fx.append(K(FXS[i].n+" "+FXS[i].t.slice(0,4),s,"f",0,1,.01,x=>fdb(f2db(x)))));P.append(rowEl(sn,fx))}
 const FH=Object.fromEntries(Object.entries(FT).map(([k,v])=>[k,v.h]));
-function pFx(P){const s=FXS[fxi],sl=blk("Слоти ефектів","Оберіть слот. Ефект бере звук із сендів каналів (HOME → SENDS), а повертається у мікс фейдером FX на панелі.");
+function pFx(P){const s=FXS[fxi],sl=blk("Слоти ефектів","Оберіть слот. Ефект бере звук із сендів каналів (КАНАЛ → Сенди), а повертається у мікс фейдером FX на панелі.");
  FXS.forEach((x,i)=>sl.append(mkb(`${x.n}: ${x.t}`,()=>{fxi=i;render()},i==fxi)));
  const ty=blk("Тип ефекту",FH[s.t]);Object.keys(FT).forEach(t=>ty.append(mkb(t,()=>{s.t=t;s.p=FT[t].k.map(x=>x[6]);bf(s);render()},s.t==t)));
  const pr=blk("Параметри "+s.n,"Рухайте, поки грає музика.");FT[s.t].k.forEach(([l,mn,mx,st,fmt,lg],i)=>pr.append(K(l,s.p,i,mn,mx,st,fmt,lg,()=>rb(s))));
@@ -175,13 +192,33 @@ function pSet(P){const r=document.createElement("input");r.type="range";r.min=30
  P.append(rowEl(blk("Екран","Яскравість екрана консолі.",r),blk("Про додаток","WING Trainer: навчальний симулятор у стилі Behringer WING. Усе працює в браузері, без сервера. Оберіть вигляд «Екран», «Обидва» або «Фейдери» у верхньому рядку. Поверніть телефон горизонтально, щоб бачити більше.")))}
 const FZ=[["20–60 Hz","Суб-бас: відчувається тілом."],["60–120 Hz","Удар кіка й вага баса."],["120–250 Hz","Теплота. Зайве: бубніння."],["250–500 Hz","Каламутність, «картонність»."],["500 Hz–2 kHz","Тіло інструментів. Зайве: «в ніс»."],["2–5 kHz","Чіткість і слова, атака."],["5–10 kHz","Яскравість. Зайве: різкість і «с»."],["10–20 kHz","Повітря й блиск."]];
 function pLearn(P,c){const t=blk("Довідник частот","Натисніть рядок, щоб підсилити цю частоту на вибраному каналі й почути її.");
- const tb=document.createElement("table");tb.className="tbl";FZ.forEach(([a,d],i)=>{const r=document.createElement("tr");r.innerHTML=`<td>${a}</td><td>${d}</td>`;r.style.cursor="pointer";r.onclick=()=>{const hs=[40,90,180,350,1200,3000,7000,14000],b=c.eq[3];b.f=hs[i];b.g=9;b.q=2;c.eqOn=1;apply(c);bnd=3;say("Підсилено "+hz(b.f)+". Скиньте на HOME → EQ.")};tb.append(r)});t.append(tb);
+ const tb=document.createElement("table");tb.className="tbl";FZ.forEach(([a,d],i)=>{const r=document.createElement("tr");r.innerHTML=`<td>${a}</td><td>${d}</td>`;r.style.cursor="pointer";r.onclick=()=>{const hs=[40,90,180,350,1200,3000,7000,14000],b=c.eq[3];b.f=hs[i];b.g=9;b.q=2;c.eqOn=1;apply(c);bnd=3;say("Підсилено "+hz(b.f)+". Скиньте: КАНАЛ → EQ.")};tb.append(r)});t.append(tb);
  const st=document.createElement("div");st.className="hint";st.textContent=`Рахунок: ${tr.sc}/${tr.n}`;
  const e=blk("Тренажер слуху","Програма підсилює одну частоту на вибраному каналі. Ви вгадуєте.");
  e.append(mkb("Нова задача",()=>{if(!tr.bk)tr.bk={...c.eq[3]};const o=[125,250,500,1e3,2e3,4e3,8e3];tr.f=o[Math.floor(Math.random()*o.length)];const b=c.eq[3];b.f=tr.f;b.g=10;b.q=2.5;c.eqOn=1;apply(c);st.textContent="Слухайте… Яка це частота?";play()}),
   mkb("Вимкнути підсилення",()=>{if(tr.bk){Object.assign(c.eq[3],tr.bk);tr.bk=null}c.eq[3].g=0;apply(c);st.textContent="Підсилення вимкнено."}));
  const an=document.createElement("div");[125,250,500,1e3,2e3,4e3,8e3].forEach(f=>an.append(mkb(hz(f),()=>{if(!tr.f)return;tr.n++;const ok=f==tr.f;if(ok)tr.sc++;st.textContent=(ok?"Правильно! ":"Ні, це було "+hz(tr.f)+". ")+`Рахунок: ${tr.sc}/${tr.n}. ${zone(tr.f)}`;tr.f=0})));e.append(an,st);
  const tip=blk("Як вчитися","");tip.insertAdjacentHTML("beforeend","<p>1. Увімкніть знайому пісню й підніміть на EQ вузьку смугу (+8 dB, Q≈2).<br>2. Проведіть її знизу вгору й запам'ятайте, де звук «гудить», «в ніс», «шипить».<br>3. Перемикайте EQ увімк./вимк. (A/B).<br>4. Спершу прибирайте погане, підсилюйте помірно.<br>5. Увімкніть Low Cut і послухайте, що зникає знизу.</p>");P.append(rowEl(e,t,tip))}
+/* ---------- розбір пісні та stems ---------- */
+let wk=null;
+const ov=(on,t,p)=>{$("#ov").style.display=on?"flex":"none";if(t!=null)$("#ovt").textContent=t;if(p!=null)$("#ovb").style.width=p+"%"};
+async function separate(file){if(!file)return;init();X.resume();stop();ov(1,"Читаю файл…",3);let b;
+ try{let ctx;try{ctx=new AudioContext({sampleRate:32000})}catch(e){ctx=new AudioContext()}b=await ctx.decodeAudioData(await file.arrayBuffer());ctx.close&&ctx.close()}
+ catch(e){ov(0);alert("Не вдалося відкрити файл. Спробуйте mp3, wav або m4a.");return}
+ const sr=b.sampleRate,n=Math.min(b.length,sr*360),L=b.getChannelData(0).slice(0,n),R=(b.numberOfChannels>1?b.getChannelData(1):b.getChannelData(0)).slice(0,n);
+ const m=mus();m.buf=b;m.fn=file.name;m.el.querySelector(".ld").textContent=file.name;m.el.querySelector(".ld").classList.add("on");
+ if(wk)wk.terminate();try{wk=new Worker("separator.js")}catch(e){ov(0);alert("Не вдалося запустити розбір.");return}
+ wk.onerror=()=>{ov(0);alert("Помилка розбору.")};
+ wk.onmessage=e=>{const o=e.data;if(o.p!=null){ov(1,"Розбираю на інструменти… "+Math.round(o.p)+"%",o.p);return}
+  const mk=a=>{const ab=X.createBuffer(a.length,a[0].length,sr);a.forEach((x,i)=>ab.copyToChannel(x,i));return ab},S={voc:[o.voc],bas:[o.bas],kick:[o.kick],snr:[o.snr],hat:[o.hat],oth:[o.otL,o.otR]};
+  Object.entries(S).forEach(([k,a])=>{const c=CH.find(x=>x.stem==k);c.buf=mk(a);c.fn=file.name;const l=c.el.querySelector(".ld");l.textContent=file.name;l.classList.add("on")});
+  wk.terminate();wk=null;m.mute=1;paint(m);applyAll();off=0;ov(0);layer("Розбір");page="ch";ctab="eq";select(CH.find(x=>x.stem=="voc"));say("Готово. Натисніть ▶. Оригінал вимкнено (Music MUTE), увімкніть для порівняння.");
+  if(n<b.length)alert("Файл довший за 6 хв: розібрано перші 6 хвилин.")};
+ wk.postMessage({L,R,sr},[L.buffer,R.buffer])}
+const SM=[["voc",/vocal|vox|voc|sing/i],["bas",/bass/i],["kick",/kick|\bbd\b/i],["hat",/hat|cymbal|overhead|\boh\b/i],["snr",/snare|snr|tom|drum|perc/i],["oth",/other|guitar|gtr|keys|piano|synth|inst|melod|pad/i]];
+async function loadStems(fs){init();X.resume();const miss=[];for(const f of fs){const m=SM.find(([k,r])=>r.test(f.name));if(!m){miss.push(f.name);continue}await load(CH.find(c=>c.stem==m[0]),f)}
+ layer("Розбір");if(miss.length)alert("Не впізнав за назвою: "+miss.join(", ")+". Додайте до назви vocals, bass, drums, kick, snare, hats, guitar або other.")}
+$("#fsong").onchange=e=>{separate(e.target.files[0]);e.target.value=""};$("#fstems").onchange=e=>{loadStems([...e.target.files]);e.target.value=""};
 /* ---------- chrome ---------- */
 function select(c){sel=c;CH.forEach(paint);render()}
 PGS.forEach(([p,n])=>$("#sb").append(Object.assign(mkb(n,()=>{page=p;render()}),{})));[...$("#sb").children].forEach((b,i)=>b.dataset.p=PGS[i][0]);
@@ -195,7 +232,7 @@ const mm=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 function tick(){if(X){[...CH,...FXS,...BUS,SUB].forEach(o=>{const a=o.nd?o.nd.an:o.an;if(!a)return;o.l=Math.max(pk(a),o.l-1.2);o.mi[0]&&bar(o.mi[0],o.l)});
   MAIN.l=MAIN.l.map((v,i)=>Math.max(pk(M.an[i]),v-1.2));MAIN.mi.forEach((e,i)=>bar(e,MAIN.l[i]));
   const d=dur(),p=pos();if(playing&&!loop&&d&&p>=d)stop();$("#tm").textContent=mm(Math.min(p,d||0))+" / "+mm(d);if(d&&document.activeElement!==$("#seek"))$("#seek").value=Math.min(1000,(loop?p%d:p)/d*1000);
-  if(page=="home"&&tile=="eq")drawEQ();if(page=="meters")drawMet();if(page=="home"&&tile=="comp"){const gb=$("#grb");if(gb)gb.style.width=cl(-sel.nd.cp.reduction/24,0,1)*100+"%"}}
+  if(page=="ch"&&ctab=="eq")drawEQ();if(page=="meters")drawMet();if(page=="ch"&&ctab=="comp"){const gb=$("#grb");if(gb)gb.style.width=cl(-sel.nd.cp.reduction/24,0,1)*100+"%"}}
  requestAnimationFrame(tick)}
 CH.forEach(c=>$("#scrl").append(strip(c)));DCA.forEach(d=>$("#scrl").append(strip(d)));FXS.forEach(d=>$("#scrl").append(strip(d)));BUS.forEach(d=>$("#scrl").append(strip(d)));$("#rt").append(strip(MAIN),strip(SUB));
 ALL.forEach(x=>{setF(x,x.f);paint(x)});layer("Усі");render();tick();
